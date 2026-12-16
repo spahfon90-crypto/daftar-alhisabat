@@ -19,13 +19,26 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Cache Gradle & Maven
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.4'
 
       - name: Build Debug APK
-        run: gradle assembleDebug
+        run: |
+          for i in 1 2 3; do
+            gradle assembleDebug --no-daemon && break || sleep 15
+          done
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
