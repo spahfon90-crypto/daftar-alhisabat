@@ -28,9 +28,6 @@ jobs:
       - name: Build Debug APK
         run: |
           set -e
-          echo "=== Files in repo root ==="
-          ls -la
-
           mkdir -p app/src/main/java/com/daftar/alhisabat app/src/main/assets app/src/main/res/layout app/src/main/res/values
 
           if [ -f "index.html" ]; then
@@ -40,6 +37,20 @@ jobs:
           fi
 
           cat << 'EOF' > settings.gradle
+          pluginManagement {
+            repositories {
+              google()
+              mavenCentral()
+              gradlePluginPortal()
+            }
+          }
+          dependencyResolutionManagement {
+            repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
+            repositories {
+              google()
+              mavenCentral()
+            }
+          }
           rootProject.name = "DaftarAlhisabat"
           include ':app'
           EOF
@@ -178,9 +189,6 @@ jobs:
               }
           }
           EOF
-
-          echo "=== Checking app/build.gradle ==="
-          ls -la app/build.gradle
 
           gradle assembleDebug --no-daemon
 
