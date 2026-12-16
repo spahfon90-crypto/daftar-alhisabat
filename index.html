@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>دفتر الحسابات والديون</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brown-dark: #4E342E;
+            --brown-primary: #6D4C41;
+            --brown-light: #8D6E63;
+            --brown-bg: #EFEBE9;
+            --red-badge: #D32F2F;
+            --green-badge: #2E7D32;
+            --white: #FFFFFF;
+            --border: #D7CCC8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', Tahoma, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #F5F5F5;
+            color: #212121;
+            max-width: 500px;
+            margin: 0 auto;
+            min-height: 100vh;
+            position: relative;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            background: var(--white);
+        }
+
+        /* Lock Screen */
+        #lock-screen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(160deg, var(--brown-dark), var(--brown-primary));
+            color: var(--white);
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .lock-box {
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 14px;
+            padding: 24px 20px;
+            width: 100%;
+            max-width: 340px;
+            backdrop-filter: blur(6px);
+        }
+
+        .lock-box h2 {
+            font-size: 21px;
+            margin-bottom: 8px;
+        }
+
+        .lock-box p {
+            font-size: 13px;
+            color: #EFEBE9;
+            margin-bottom: 16px;
+        }
+
+        .lock-box input {
+            width: 100%;
+            padding: 11px;
+            border-radius: 8px;
+            border: none;
+            font-size: 18px;
+            text-align: center;
+            letter-spacing: 3px;
+            margin-bottom: 12px;
+            outline: none;
+            color: #111;
+        }
+
+        .lock-error {
+            color: #FFCDD2;
+            font-size: 13px;
+            font-weight: 700;
+            min-height: 20px;
+            margin-bottom: 8px;
+        }
+
+        /* Header */
+        .app-header {
+            background-color: var(--brown-dark);
+            color: var(--white);
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            color: var(--white);
+            font-size: 19px;
+            cursor: pointer;
+            padding: 4px 7px;
+        }
+
+        /* Search Bar */
+        .search-box {
+            padding: 8px 12px;
+            background: var(--brown-bg);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--brown-light);
+            border-radius: 6px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        /* Main Table Header */
+        .main-table-header {
+            background-color: var(--brown-primary);
+            color: var(--white);
+            display: grid;
+            grid-template-columns: 2fr 1fr 1.5fr;
+            padding: 10px 8px;
+            font-weight: 700;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        /* Client List Cards */
+        .client-list {
+            padding: 8px;
+            padding-bottom: 85px;
+        }
+
+        .client-card {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1.5fr;
+            align-items: center;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .client-card:active {
+            background-color: var(--brown-bg);
+        }
+
+        .client-name {
+            font-size: 18px;
+            font-weight: 700;
+            text-align: center;
+            color: #111;
+        }
+
+        .ops-badge {
+            background-color: var(--brown-primary);
+            color: var(--white);
+            width: 32px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .balance-cell {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 6px;
+            font-weight: 800;
+            font-size: 17px;
+        }
+
+        .amount-red { color: var(--red-badge); }
+        .amount-green { color: var(--green-badge); }
+        .amount-zero { color: #555; }
+
+        .status-circle {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .circle-red { background-color: var(--red-badge); }
+        .circle-green { background-color: var(--green-badge); }
+        .circle-gray { background-color: #9E9E9E; }
+
+        /* Floating Add Button */
+        .fab {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background-color: var(--brown-dark);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 22px;
+            font-size: 16px;
+            font-weight: 700;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            cursor: pointer;
+            z-index: 90;
+        }
+
+        /* ================= DETAILS VIEW ================= */
+        .view-hidden { display: none !important; }
+
+        .client-info-card {
+            margin: 8px;
+            border: 1.5px solid var(--brown-primary);
+            border-radius: 8px;
+            padding: 10px;
+            background: var(--white);
+        }
+
+        .info-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .edit-client-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--brown-dark);
+            font-weight: 700;
+            font-size: 13px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .client-title-box {
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        .client-title-box h2 {
+            color: var(--brown-dark);
+            font-size: 20px;
+            margin-bottom: 2px;
+        }
+
+        .client-title-box p {
+            color: var(--brown-primary);
+            font-weight: 700;
+            font-size: 15px;
+            direction: ltr;
+        }
+
+        .info-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            border-top: 1px solid var(--border);
+            padding-top: 8px;
+        }
+
+        .add-tx-main-btn {
+            background-color: var(--brown-dark);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            flex-grow: 1;
+        }
+
+        .mini-tool-btn {
+            background: var(--brown-bg);
+            border: 1px solid var(--brown-light);
+            color: var(--brown-dark);
+            padding: 7px 10px;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Transactions Table */
+        .tx-table-header {
+            background-color: var(--brown-dark);
+            color: white;
+            display: grid;
+            grid-template-columns: 1.1fr 1fr 1.3fr 1fr;
+            gap: 4px;
+            padding: 8px 4px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 14px;
+            margin: 0 6px;
+            border-radius: 4px;
+        }
+
+        .tx-list {
+            padding: 6px;
+            padding-bottom: 110px;
+        }
+
+        .tx-row {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr 1.3fr 1fr;
+            gap: 4px;
+            align-items: center;
+            padding: 6px 2px;
+            border-bottom: 1px solid #EEE;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .tx-date {
+            font-size: 11px;
+            color: #333;
+            line-height: 1.3;
+            direction: ltr;
+        }
+
+        .tx-amount-box {
+            padding: 8px 4px;
+            border-radius: 4px;
+            font-weight: 800;
+            font-size: 15px;
+            color: #111;
+        }
+
+        .bg-red-soft { background-color: #EF9A9A; }
+        .bg-green-soft { background-color: #A5D6A7; }
+
+        .tx-details {
+            font-size: 14px;
+            font-weight: 600;
+            color: #222;
+            word-break: break-word;
+        }
+
+        /* Bottom Summary Footer */
+        .bottom-summary {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--brown-dark);
+            color: white;
+            padding: 10px 15px;
+            border-top-left-radius: 10px;
+            border-top-right-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 95;
+        }
+
+        .summary-numbers {
+            flex-grow: 1;
+        }
+
+        .summary-row-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            padding-left: 15px;
+        }
+
+        .summary-row-bottom {
+            text-align: center;
+            font-size: 17px;
+            font-weight: 800;
+            color: #FFE0B2;
+        }
+
+        .quick-add-icon {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.4);
+            color: white;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Modals & Custom Confirm Dialog */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+            padding: 15px;
+        }
+
+        .modal-card {
+            background: white;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            background: var(--brown-dark);
+            color: white;
+            padding: 12px 15px;
+            font-weight: 700;
+            font-size: 17px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .modal-body {
+            padding: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: var(--brown-dark);
+            font-size: 14px;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1.5px solid var(--border);
+            border-radius: 6px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            border-color: var(--brown-primary);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn-red {
+            flex: 1;
+            background: var(--red-badge);
+            color: white;
+            border: none;
+            padding: 11px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .btn-green {
+            flex: 1;
+            background: var(--green-badge);
+            color: white;
+            border: none;
+            padding: 11px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .btn-brown {
+            flex: 1;
+            background: var(--brown-dark);
+            color: white;
+            border: none;
+            padding: 11px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .btn-cancel {
+            flex: 1;
+            background: #E0E0E0;
+            color: #333;
+            border: none;
+            padding: 11px 16px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .backup-btn-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        @media print {
+            #lock-screen, .app-header, .info-actions, .bottom-summary, .fab { display: none !important; }
+            body { box-shadow: none; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= LOCK SCREEN ================= -->
+    <div id="lock-screen" class="view-hidden">
+        <div class="lock-box">
+            <div style="font-size:38px; margin-bottom:6px;">🔐</div>
+            <h2>دفتر الحسابات</h2>
+            <p>أدخل كلمة المرور لفتح التطبيق</p>
+            <input type="password" id="unlock-pin-input" placeholder="••••" inputmode="numeric" onkeydown="if(event.key==='Enter') unlockApp()">
+            <div class="lock-error" id="lock-error-msg"></div>
+            <button class="btn-brown" style="width:100%; background:#3E2723; border:1px solid rgba(255,255,255,0.3);" onclick="unlockApp()">دخول</button>
+        </div>
+    </div>
+
+    <!-- ================= VIEW 1: MAIN CLIENTS LIST ================= -->
+    <div id="main-view">
+        <header class="app-header">
+            <div class="header-title">
+                <span>📒 دفتر الحسابات</span>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" onclick="openBackupModal()" title="نسخة احتياطية واستعادة">💾</button>
+                <button class="icon-btn" onclick="openSecurityModal()" title="كلمة المرور">🔒</button>
+                <button class="icon-btn" onclick="openClientModal()" title="إضافة عميل">➕</button>
+            </div>
+        </header>
+
+        <div class="search-box">
+            <input type="text" id="search-client" placeholder="🔍 ابحث عن اسم العميل..." oninput="renderClients()">
+        </div>
+
+        <div class="main-table-header">
+            <div>الأسم</div>
+            <div>العمليات</div>
+            <div>الرصيد</div>
+        </div>
+
+        <div class="client-list" id="clients-container"></div>
+
+        <button class="fab" onclick="openClientModal()">+ عميل جديد</button>
+    </div>
+
+    <!-- ================= VIEW 2: CLIENT DETAILS & TRANSACTIONS ================= -->
+    <div id="details-view" class="view-hidden">
+        <header class="app-header">
+            <div class="header-title">
+                <button class="icon-btn" onclick="handleBackAction()" title="رجوع">➔</button>
+                <span id="header-client-name">عثمان</span>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" onclick="toggleTxSearch()" title="بحث">🔍</button>
+                <button class="icon-btn" onclick="window.print()" title="طباعة / PDF">🖨️</button>
+                <button class="icon-btn" onclick="deleteCurrentClient()" title="حذف العميل">🗑️</button>
+            </div>
+        </header>
+
+        <div id="tx-search-bar" class="search-box view-hidden">
+            <input type="text" id="search-tx" placeholder="🔍 ابحث في التفاصيل أو المبلغ..." oninput="renderTransactions()">
+        </div>
+
+        <div class="client-info-card">
+            <div class="info-top">
+                <button class="edit-client-btn" onclick="openEditClientModal()">
+                    <span style="font-size: 20px;">📝</span>
+                    <span>تحديث</span>
+                </button>
+                <div class="client-title-box">
+                    <h2 id="card-client-name">عثمان</h2>
+                    <p id="card-client-phone">05888652</p>
+                </div>
+                <div style="width: 40px;"></div>
+            </div>
+
+            <div class="info-actions">
+                <button class="add-tx-main-btn" onclick="openTxModal()">اضافه فاتورة / عملية</button>
+                <button class="mini-tool-btn" onclick="shareWhatsApp()" title="إرسال واتساب">💬 واتساب</button>
+                <button class="mini-tool-btn" onclick="callClient()" title="اتصال">📞</button>
+            </div>
+        </div>
+
+        <div class="tx-table-header">
+            <div>التاريخ</div>
+            <div>المبلغ</div>
+            <div>التفاصيل</div>
+            <div>الرصيد</div>
+        </div>
+
+        <div class="tx-list" id="tx-container"></div>
+
+        <div class="bottom-summary">
+            <div class="summary-numbers">
+                <div class="summary-row-top">
+                    <span>عليه: <span id="sum-alayh">0</span></span>
+                    <span>له: <span id="sum-lah">0</span></span>
+                </div>
+                <div class="summary-row-bottom" id="sum-net">
+                    الرصيد عليه: 0
+                </div>
+            </div>
+            <button class="quick-add-icon" onclick="openTxModal()" title="إضافة عملية">+</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: ADD / EDIT CLIENT ================= -->
+    <div id="client-modal" class="modal-overlay view-hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span id="client-modal-title">إضافة عميل جديد</span>
+                <span style="cursor:pointer" onclick="closeModals()">✖</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>اسم العميل:</label>
+                    <input type="text" id="input-client-name" placeholder="مثال: عثمان">
+                </div>
+                <div class="form-group">
+                    <label>رقم الهاتف (اختياري):</label>
+                    <input type="tel" id="input-client-phone" placeholder="05xxxxxxxx">
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-brown" onclick="saveClient()">حفظ</button>
+                    <button class="btn-cancel" onclick="closeModals()">إلغاء</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: ADD / EDIT TRANSACTION ================= -->
+    <div id="tx-modal" class="modal-overlay view-hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span id="tx-modal-title">إضافة عملية جديدة</span>
+                <span style="cursor:pointer" onclick="closeModals()">✖</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>المبلغ:</label>
+                    <input type="number" id="input-tx-amount" placeholder="0" inputmode="decimal">
+                </div>
+                <div class="form-group">
+                    <label>التفاصيل:</label>
+                    <input type="text" id="input-tx-details" placeholder="مثال: عليه / ما سدده / بضاعة...">
+                </div>
+                <div class="form-group">
+                    <label>التاريخ والوقت:</label>
+                    <input type="datetime-local" id="input-tx-date">
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-red" onclick="saveTransaction('alayh')">عليه (مدين)</button>
+                    <button class="btn-green" onclick="saveTransaction('lah')">له (دائن)</button>
+                </div>
+                <div class="modal-actions" id="delete-tx-box" style="display:none; margin-top:8px;">
+                    <button class="btn-cancel" style="width:100%; color:#B71C1C;" onclick="deleteTransaction()">🗑️ حذف هذه العملية</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: BACKUP & RESTORE ================= -->
+    <div id="backup-modal" class="modal-overlay view-hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span>نسخة احتياطية واستعادة</span>
+                <span style="cursor:pointer" onclick="closeModals()">✖</span>
+            </div>
+            <div class="modal-body">
+                <div class="backup-btn-row">
+                    <button class="btn-brown" onclick="exportBackupFile()">⬇️ تحميل ملف نسخة</button>
+                    <button class="btn-green" onclick="copyBackupText()">📋 نسخ الكود</button>
+                </div>
+                <div class="form-group">
+                    <label>استعادة من ملف أو لصق نص النسخة الاحتياطية:</label>
+                    <input type="file" id="backup-file-input" accept=".json,.txt" onchange="loadBackupFile(event)" style="margin-bottom:8px; font-size:13px;">
+                    <textarea id="backup-json-area" rows="4" placeholder="الصق نص النسخة الاحتياطية هنا..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-red" onclick="restoreBackup()">♻️ استعادة البيانات</button>
+                    <button class="btn-cancel" onclick="closeModals()">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: SECURITY PASSWORD ================= -->
+    <div id="security-modal" class="modal-overlay view-hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span>إعدادات كلمة المرور</span>
+                <span style="cursor:pointer" onclick="closeModals()">✖</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>كلمة المرور الجديدة (اتركها فارغة لإلغاء القفل):</label>
+                    <input type="password" id="input-new-pin" placeholder="أدخل رمز أو كلمة مرور">
+                </div>
+                <div class="form-actions modal-actions">
+                    <button class="btn-brown" onclick="savePinSetting()">حفظ كلمة المرور</button>
+                    <button class="btn-cancel" onclick="removePinSetting()">إلغاء القفل</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: CONFIRM DIALOG (موافق / إلغاء) ================= -->
+    <div id="confirm-modal" class="modal-overlay view-hidden">
+        <div class="modal-card" style="max-width:340px;">
+            <div class="modal-header">
+                <span id="confirm-title">تأكيد</span>
+                <span style="cursor:pointer" onclick="closeConfirmModal(false)">✖</span>
+            </div>
+            <div class="modal-body" style="text-align:center;">
+                <p id="confirm-message" style="font-size:16px; font-weight:700; margin:10px 0 18px; color:#222;"></p>
+                <div class="modal-actions">
+                    <button class="btn-brown" id="confirm-ok-btn">موافق</button>
+                    <button class="btn-cancel" id="confirm-cancel-btn">إلغاء</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'brown_ledger_v2_data';
+        const STATE_KEY = 'brown_ledger_v2_state';
+        const PIN_KEY = 'brown_ledger_v2_pin';
+
+        const defaultData = [
+            {
+                id: 1,
+                name: "عثمان",
+                phone: "05888652",
+                transactions: [
+                    { id: 101, type: "alayh", amount: 1000, details: "عليه", date: "2026-12-01T10:39" },
+                    { id: 102, type: "lah", amount: 500, details: "ما سدده", date: "2026-12-01T10:42" }
+                ]
+            }
+        ];
+
+        let clients = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData;
+        let savedState = JSON.parse(localStorage.getItem(STATE_KEY)) || { view: 'main', clientId: null };
+        let currentClientId = null;
+        let editingClientMode = false;
+        let editingTxId = null;
+        let confirmCallback = null;
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+        }
+
+        function saveCurrentPosition(viewName, clientId = null) {
+            localStorage.setItem(STATE_KEY, JSON.stringify({ view: viewName, clientId }));
+        }
+
+        function formatNumber(num) {
+            return Math.abs(num).toLocaleString('en-US');
+        }
+
+        function formatDateArabic(isoString) {
+            if (!isoString) return "";
+            const [datePart, timePart] = isoString.split('T');
+            if (!timePart) return datePart;
+            let [hours, minutes] = timePart.split(':');
+            hours = parseInt(hours);
+            const period = hours >= 12 ? 'م' : 'ص';
+            hours = hours % 12 || 12;
+            return `${datePart}<br>${hours}:${minutes} ${period}`;
+        }
+
+        function calculateClientStats(client) {
+            let totalAlayh = 0;
+            let totalLah = 0;
+            client.transactions.forEach(tx => {
+                if (tx.type === 'alayh') totalAlayh += Number(tx.amount);
+                else totalLah += Number(tx.amount);
+            });
+            const net = totalAlayh - totalLah;
+            return { totalAlayh, totalLah, net, count: client.transactions.length };
+        }
+
+        function askConfirm(message, onOk, title = "تأكيد") {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onOk;
+            document.getElementById('confirm-modal').classList.remove('view-hidden');
+        }
+
+        function closeConfirmModal(accepted) {
+            document.getElementById('confirm-modal').classList.add('view-hidden');
+            const cb = confirmCallback;
+            confirmCallback = null;
+            if (accepted && typeof cb === 'function') cb();
+        }
+
+        document.getElementById('confirm-ok-btn').onclick = () => closeConfirmModal(true);
+        document.getElementById('confirm-cancel-btn').onclick = () => closeConfirmModal(false);
+
+        function handleBackAction() {
+            const detailsVisible = !document.getElementById('details-view').classList.contains('view-hidden');
+            if (detailsVisible) {
+                goBackToMain();
+            } else {
+                promptExitApp();
+            }
+        }
+
+        function promptExitApp() {
+            askConfirm("هل تريد الخروج؟", () => {
+                saveCurrentPosition('main', null);
+                if (window.AndroidBridge && typeof window.AndroidBridge.exitApp === 'function') {
+                    window.AndroidBridge.exitApp();
+                } else {
+                    try { window.close(); } catch (e) {}
+                }
+            }, "خروج من التطبيق");
+        }
+
+        window.history.pushState({ appGuard: true }, "");
+        window.addEventListener("popstate", () => {
+            window.history.pushState({ appGuard: true }, "");
+            handleBackAction();
+        });
+
+        function checkLockOnStart() {
+            const pin = localStorage.getItem(PIN_KEY);
+            if (pin) {
+                document.getElementById('lock-screen').classList.remove('view-hidden');
+                document.getElementById('lock-error-msg').textContent = '';
+                document.getElementById('unlock-pin-input').value = '';
+            } else {
+                document.getElementById('lock-screen').classList.add('view-hidden');
+            }
+        }
+
+        function unlockApp() {
+            const entered = document.getElementById('unlock-pin-input').value.trim();
+            const savedPin = localStorage.getItem(PIN_KEY);
+            if (entered === savedPin) {
+                document.getElementById('lock-screen').classList.add('view-hidden');
+                document.getElementById('lock-error-msg').textContent = '';
+            } else {
+                document.getElementById('lock-error-msg').textContent = 'كلمة المرور غير صحيحة';
+            }
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") {
+                if (localStorage.getItem(PIN_KEY)) {
+                    document.getElementById('lock-screen').classList.remove('view-hidden');
+                    document.getElementById('unlock-pin-input').value = '';
+                }
+            }
+        });
+
+        function renderClients() {
+            const container = document.getElementById('clients-container');
+            const query = document.getElementById('search-client').value.trim().toLowerCase();
+            container.innerHTML = '';
+
+            const filtered = clients.filter(c => c.name.toLowerCase().includes(query));
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<p style="text-align:center; padding:30px; color:#777;">لا يوجد عملاء مطابقون</p>';
+                return;
+            }
+
+            filtered.forEach(client => {
+                const stats = calculateClientStats(client);
+                let amountClass = 'amount-zero';
+                let circleClass = 'circle-gray';
+                let arrow = '—';
+
+                if (stats.net > 0) {
+                    amountClass = 'amount-red';
+                    circleClass = 'circle-red';
+                    arrow = '⌄';
+                } else if (stats.net < 0) {
+                    amountClass = 'amount-green';
+                    circleClass = 'circle-green';
+                    arrow = '⌃';
+                }
+
+                const card = document.createElement('div');
+                card.className = 'client-card';
+                card.onclick = () => openClientDetails(client.id);
+                card.innerHTML = `
+                    <div class="client-name">${client.name}</div>
+                    <div><div class="ops-badge">${stats.count}</div></div>
+                    <div class="balance-cell">
+                        <span class="${amountClass}">${formatNumber(stats.net)}</span>
+                        <span class="status-circle ${circleClass}">${arrow}</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function openClientDetails(id) {
+            const client = clients.find(c => c.id === id);
+            if (!client) return;
+
+            currentClientId = id;
+            saveCurrentPosition('details', id);
+
+            document.getElementById('header-client-name').textContent = client.name;
+            document.getElementById('card-client-name').textContent = client.name;
+            document.getElementById('card-client-phone').textContent = client.phone || 'بدون رقم';
+
+            document.getElementById('main-view').classList.add('view-hidden');
+            document.getElementById('details-view').classList.remove('view-hidden');
+            renderTransactions();
+        }
+
+        function goBackToMain() {
+            currentClientId = null;
+            saveCurrentPosition('main', null);
+            document.getElementById('details-view').classList.add('view-hidden');
+            document.getElementById('main-view').classList.remove('view-hidden');
+            renderClients();
+        }
+
+        function renderTransactions() {
+            const client = clients.find(c => c.id === currentClientId);
+            if (!client) return;
+
+            const container = document.getElementById('tx-container');
+            const query = document.getElementById('search-tx').value.trim().toLowerCase();
+            container.innerHTML = '';
+
+            const sorted = [...client.transactions].sort((a, b) => new Date(a.date) - new Date(b.date));
+            let runningBalance = 0;
+
+            const computed = sorted.map(tx => {
+                if (tx.type === 'alayh') runningBalance += Number(tx.amount);
+                else runningBalance -= Number(tx.amount);
+                return { ...tx, runningBalance };
+            });
+
+            const displayList = computed.reverse().filter(tx =>
+                tx.details.toLowerCase().includes(query) || String(tx.amount).includes(query)
+            );
+
+            displayList.forEach(tx => {
+                const amountBg = tx.type === 'alayh' ? 'bg-red-soft' : 'bg-green-soft';
+                const balBg = tx.runningBalance > 0 ? 'bg-red-soft' : (tx.runningBalance < 0 ? 'bg-green-soft' : '');
+
+                const row = document.createElement('div');
+                row.className = 'tx-row';
+                row.onclick = () => openEditTxModal(tx.id);
+                row.innerHTML = `
+                    <div class="tx-date">${formatDateArabic(tx.date)}</div>
+                    <div class="tx-amount-box ${amountBg}">${formatNumber(tx.amount)}</div>
+                    <div class="tx-details">${tx.details || (tx.type === 'alayh' ? 'عليه' : 'له')}</div>
+                    <div class="tx-amount-box ${balBg}">${formatNumber(tx.runningBalance)}</div>
+                `;
+                container.appendChild(row);
+            });
+
+            const stats = calculateClientStats(client);
+            document.getElementById('sum-alayh').textContent = formatNumber(stats.totalAlayh);
+            document.getElementById('sum-lah').textContent = formatNumber(stats.totalLah);
+
+            const netEl = document.getElementById('sum-net');
+            if (stats.net > 0) {
+                netEl.textContent = `الرصيد عليه: ${formatNumber(stats.net)}`;
+                netEl.style.color = '#FFCDD2';
+            } else if (stats.net < 0) {
+                netEl.textContent = `الرصيد له: ${formatNumber(stats.net)}`;
+                netEl.style.color = '#C8E6C9';
+            } else {
+                netEl.textContent = `الرصيد متساوي: 0`;
+                netEl.style.color = '#FFF';
+            }
+        }
+
+        function openClientModal() {
+            editingClientMode = false;
+            document.getElementById('client-modal-title').textContent = 'إضافة عميل جديد';
+            document.getElementById('input-client-name').value = '';
+            document.getElementById('input-client-phone').value = '';
+            document.getElementById('client-modal').classList.remove('view-hidden');
+        }
+
+        function openEditClientModal() {
+            const client = clients.find(c => c.id === currentClientId);
+            if (!client) return;
+            editingClientMode = true;
+            document.getElementById('client-modal-title').textContent = 'تحديث بيانات العميل';
+            document.getElementById('input-client-name').value = client.name;
+            document.getElementById('input-client-phone').value = client.phone;
+            document.getElementById('client-modal').classList.remove('view-hidden');
+        }
+
+        function saveClient() {
+            const name = document.getElementById('input-client-name').value.trim();
+            const phone = document.getElementById('input-client-phone').value.trim();
+            if (!name) return alert('يرجى إدخال اسم العميل');
+
+            if (editingClientMode) {
+                const client = clients.find(c => c.id === currentClientId);
+                client.name = name;
+                client.phone = phone;
+                document.getElementById('header-client-name').textContent = name;
+                document.getElementById('card-client-name').textContent = name;
+                document.getElementById('card-client-phone').textContent = phone || 'بدون رقم';
+            } else {
+                clients.unshift({
+                    id: Date.now(),
+                    name,
+                    phone,
+                    transactions: []
+                });
+            }
+            saveData();
+            closeModals();
+            renderClients();
+        }
+
+        function deleteCurrentClient() {
+            askConfirm("هل أنت متأكد من حذف هذا العميل وجميع عملياته؟", () => {
+                clients = clients.filter(c => c.id !== currentClientId);
+                saveData();
+                goBackToMain();
+            }, "حذف عميل");
+        }
+
+        function getNowLocalISO() {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            return now.toISOString().slice(0, 16);
+        }
+
+        function openTxModal() {
+            editingTxId = null;
+            document.getElementById('tx-modal-title').textContent = 'إضافة عملية جديدة';
+            document.getElementById('input-tx-amount').value = '';
+            document.getElementById('input-tx-details').value = '';
+            document.getElementById('input-tx-date').value = getNowLocalISO();
+            document.getElementById('delete-tx-box').style.display = 'none';
+            document.getElementById('tx-modal').classList.remove('view-hidden');
+        }
+
+        function openEditTxModal(txId) {
+            const client = clients.find(c => c.id === currentClientId);
+            const tx = client.transactions.find(t => t.id === txId);
+            if (!tx) return;
+
+            editingTxId = txId;
+            document.getElementById('tx-modal-title').textContent = 'تعديل العملية';
+            document.getElementById('input-tx-amount').value = tx.amount;
+            document.getElementById('input-tx-details').value = tx.details;
+            document.getElementById('input-tx-date').value = tx.date;
+            document.getElementById('delete-tx-box').style.display = 'block';
+            document.getElementById('tx-modal').classList.remove('view-hidden');
+        }
+
+        function saveTransaction(type) {
+            const amount = parseFloat(document.getElementById('input-tx-amount').value);
+            const details = document.getElementById('input-tx-details').value.trim();
+            const date = document.getElementById('input-tx-date').value || getNowLocalISO();
+
+            if (!amount || amount <= 0) return alert('يرجى إدخال مبلغ صحيح');
+
+            const client = clients.find(c => c.id === currentClientId);
+            const defaultDetail = type === 'alayh' ? 'عليه' : 'ما سدده';
+
+            if (editingTxId) {
+                const tx = client.transactions.find(t => t.id === editingTxId);
+                tx.type = type;
+                tx.amount = amount;
+                tx.details = details || defaultDetail;
+                tx.date = date;
+            } else {
+                client.transactions.push({
+                    id: Date.now(),
+                    type,
+                    amount,
+                    details: details || defaultDetail,
+                    date
+                });
+            }
+
+            saveData();
+            closeModals();
+            renderTransactions();
+        }
+
+        function deleteTransaction() {
+            askConfirm("هل تريد حذف هذه العملية؟", () => {
+                const client = clients.find(c => c.id === currentClientId);
+                client.transactions = client.transactions.filter(t => t.id !== editingTxId);
+                saveData();
+                closeModals();
+                renderTransactions();
+            }, "حذف عملية");
+        }
+
+        function openBackupModal() {
+            document.getElementById('backup-json-area').value = JSON.stringify(clients);
+            document.getElementById('backup-modal').classList.remove('view-hidden');
+        }
+
+        function exportBackupFile() {
+            const blob = new Blob([JSON.stringify(clients, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const today = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `backup-daftar-${today}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function copyBackupText() {
+            const text = JSON.stringify(clients);
+            navigator.clipboard?.writeText(text);
+            alert('تم نسخ نص النسخة الاحتياطية');
+        }
+
+        function loadBackupFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                document.getElementById('backup-json-area').value = e.target.result;
+            };
+            reader.readAsText(file);
+        }
+
+        function restoreBackup() {
+            const raw = document.getElementById('backup-json-area').value.trim();
+            if (!raw) return alert('يرجى إدخال أو اختيار ملف نسخة احتياطية');
+            try {
+                const parsed = JSON.parse(raw);
+                if (!Array.isArray(parsed)) throw new Error('Invalid format');
+                askConfirm("سيتم استبدال البيانات الحالية بالنسخة الاحتياطية، هل أنت موافق؟", () => {
+                    clients = parsed;
+                    saveData();
+                    closeModals();
+                    goBackToMain();
+                    alert('تمت استعادة البيانات بنجاح');
+                }, "تأكيد الاستعادة");
+            } catch (e) {
+                alert('صيغة النسخة الاحتياطية غير صحيحة');
+            }
+        }
+
+        function openSecurityModal() {
+            document.getElementById('input-new-pin').value = localStorage.getItem(PIN_KEY) || '';
+            document.getElementById('security-modal').classList.remove('view-hidden');
+        }
+
+        function savePinSetting() {
+            const pin = document.getElementById('input-new-pin').value.trim();
+            if (!pin) return alert('أدخل كلمة مرور أو اضغط إلغاء القفل');
+            localStorage.setItem(PIN_KEY, pin);
+            closeModals();
+            alert('تم حفظ كلمة المرور بنجاح');
+        }
+
+        function removePinSetting() {
+            localStorage.removeItem(PIN_KEY);
+            document.getElementById('input-new-pin').value = '';
+            closeModals();
+            alert('تم إلغاء كلمة المرور');
+        }
+
+        function closeModals() {
+            document.getElementById('client-modal').classList.add('view-hidden');
+            document.getElementById('tx-modal').classList.add('view-hidden');
+            document.getElementById('backup-modal').classList.add('view-hidden');
+            document.getElementById('security-modal').classList.add('view-hidden');
+        }
+
+        function toggleTxSearch() {
+            document.getElementById('tx-search-bar').classList.toggle('view-hidden');
+        }
+
+        function shareWhatsApp() {
+            const client = clients.find(c => c.id === currentClientId);
+            const stats = calculateClientStats(client);
+            const statusText = stats.net > 0 ? `الرصيد عليه: ${formatNumber(stats.net)}` :
+                               stats.net < 0 ? `الرصيد له: ${formatNumber(stats.net)}` : `الرصيد: 0`;
+            const msg = `كشف حساب: ${client.name}
+إجمالي عليه: ${formatNumber(stats.totalAlayh)}
+إجمالي له: ${formatNumber(stats.totalLah)}
+${statusText}`;
+            const phone = client.phone ? client.phone.replace(/[^0-9]/g, '') : '';
+            window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function callClient() {
+            const client = clients.find(c => c.id === currentClientId);
+            if (!client.phone) return alert('لا يوجد رقم هاتف مسجل لهذا العميل');
+            window.location.href = `tel:${client.phone}`;
+        }
+
+        checkLockOnStart();
+        renderClients();
+        if (savedState.view === 'details' && savedState.clientId) {
+            const exists = clients.some(c => c.id === savedState.clientId);
+            if (exists) openClientDetails(savedState.clientId);
+        }
+    </script>
+</body>
+</html>
