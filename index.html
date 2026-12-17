@@ -716,6 +716,20 @@
         .backup-btn-row { display: flex; gap: 8px; margin-bottom: 10px; }
 
         @media print {
+            body.report-print-mode * { visibility:hidden !important; }
+            body.report-print-mode #report-modal, body.report-print-mode #report-modal * { visibility:visible !important; }
+            body.report-print-mode #report-modal { display:block !important; position:static !important; inset:auto !important; background:#fff !important; overflow:visible !important; padding:0 !important; }
+            body.report-print-mode #report-modal .modal-card { width:100% !important; max-width:none !important; max-height:none !important; overflow:visible !important; box-shadow:none !important; border:0 !important; }
+            body.report-print-mode #report-modal .modal-header, body.report-print-mode #report-modal .modal-actions, body.report-print-mode #report-modal .modal-body > .form-group, body.report-print-mode #report-modal .modal-body > button { display:none !important; }
+            body.report-print-mode #report-output { margin:0 !important; }
+        }
+        .report-totals{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px;background:#f4efeb;border-radius:8px;font-size:13px;margin:12px 0}
+        .report-table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+        .report-table th,.report-table td{border:1px solid #d8cec8;padding:8px 5px;text-align:center}
+        .report-table th{background:#eee6e0;color:#432c26}
+        .report-count{font-weight:700;text-align:left;margin-top:10px}
+
+        @media print {
             .app-header, .compact-btns, .bottom-summary, .fab, .selection-bar { display: none !important; }
             body { box-shadow: none; max-width: 100%; }
         }
@@ -870,6 +884,21 @@
             .tx-list,.client-list { overflow:visible; }
         }
 
+
+        @media print {
+            html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; }
+            body { background: #fff !important; box-shadow: none !important; max-width: 100% !important; }
+            .app-header .header-actions, .compact-update-btn, .compact-add-btn,
+            .fab, .selection-bar, #tx-search-bar, .search-box, .modal-overlay,
+            #drawer-overlay, #side-drawer, #lock-screen, .card-row-actions,
+            .tx-actions, .btn-cancel, .btn-brown, .btn-red {
+                display: none !important;
+            }
+            #main-view, #details-view { height: auto !important; max-height: none !important; overflow: visible !important; }
+            .client-list, .tx-list { height: auto !important; max-height: none !important; overflow: visible !important; }
+            .tx-row, .client-row, .client-info-compact { break-inside: avoid; page-break-inside: avoid; }
+        }
+
     </style>
 </head>
 <body>
@@ -894,8 +923,8 @@
             <p>إدارة الديون والعملاء بسهولة</p>
         </div>
         <div class="drawer-stats">
-            <span style="color:#C62828;">إجمالي عليه: <b id="drawer-total-alayh">0</b></span>
-            <span style="color:#2E7D32;">إجمالي له: <b id="drawer-total-lah">0</b></span>
+            <span style="color:#C62828;"><span id="drawer-label-alayh">عليه (مدين)</span>: <b id="drawer-total-alayh">0</b></span>
+            <span style="color:#2E7D32;"><span id="drawer-label-lah">له (دائن)</span>: <b id="drawer-total-lah">0</b></span>
         </div>
         <ul class="drawer-menu">
             <li class="drawer-item" onclick="closeDrawer(); openClientModal();">
@@ -907,8 +936,17 @@
             <li class="drawer-item" onclick="closeDrawer(); openBackupModal();">
                 <span class="ico">💾</span><span>تصدير واستيراد نسخة احتياطية</span>
             </li>
+            <li class="drawer-item" onclick="closeDrawer(); openTermsSettings();">
+                <span class="ico">⚙️</span><span>إعدادات مسميات الأرصدة</span>
+            </li>
+            <li class="drawer-item" onclick="closeDrawer(); openEmailBackupSettings();">
+                <span class="ico">✉️</span><span>الحفظ عبر البريد الإلكتروني</span>
+            </li>
             <li class="drawer-item" onclick="closeDrawer(); exportAllSummaryCSV();">
                 <span class="ico">📊</span><span>تصدير كشف عام (Excel / CSV)</span>
+            </li>
+            <li class="drawer-item" onclick="closeDrawer(); openReportModal();">
+                <span class="ico">🧾</span><span>تقارير وكشف حساب حسب الفترة</span>
             </li>
             <li class="drawer-item" onclick="closeDrawer(); promptExitApp();">
                 <span class="ico">🚪</span><span>خروج من التطبيق</span>
@@ -934,14 +972,14 @@
             <input type="text" id="search-client" placeholder="🔍 ابحث عن اسم العميل أو رقمه..." oninput="renderClients()">
             <div class="filter-pills">
                 <button class="filter-pill active" id="pill-all" onclick="setClientFilter('all')">الكل</button>
-                <button class="filter-pill" id="pill-alayh" onclick="setClientFilter('alayh')">عليه (مدين)</button>
-                <button class="filter-pill" id="pill-lah" onclick="setClientFilter('lah')">له (دائن)</button>
+                <button class="filter-pill" id="pill-alayh" onclick="setClientFilter('alayh')"><span id="pill-alayh-label">عليه (مدين)</span></button>
+                <button class="filter-pill" id="pill-lah" onclick="setClientFilter('lah')"><span id="pill-lah-label">له (دائن)</span></button>
             </div>
         </div>
 
         <div class="global-strip">
-            <span style="color:#C62828;">عليه: <span id="main-total-alayh">0</span></span>
-            <span style="color:#2E7D32;">له: <span id="main-total-lah">0</span></span>
+            <span style="color:#C62828;"><span id="main-label-alayh">عليه (مدين)</span>: <span id="main-total-alayh">0</span></span>
+            <span style="color:#2E7D32;"><span id="main-label-lah">له (دائن)</span>: <span id="main-total-lah">0</span></span>
             <span style="color:#4E342E;">الصافي: <span id="main-total-net">0</span></span>
         </div>
 
@@ -965,7 +1003,7 @@
             </div>
             <div class="header-actions">
                 <button class="icon-btn" onclick="toggleTxSearch()" title="بحث">🔍</button>
-                <button class="icon-btn" onclick="window.print()" title="طباعة">🖨️</button>
+                <button class="icon-btn" onclick="printStatement()" title="طباعة / حفظ PDF">🖨️</button>
             </div>
         </header>
 
@@ -1018,8 +1056,8 @@
         <div class="bottom-summary">
             <div class="summary-numbers">
                 <div class="summary-row-top">
-                    <span>عليه: <span id="sum-alayh">0</span></span>
-                    <span>له: <span id="sum-lah">0</span></span>
+                    <span><span id="sum-label-alayh">عليه (مدين)</span>: <span id="sum-alayh">0</span></span>
+                    <span><span id="sum-label-lah">له (دائن)</span>: <span id="sum-lah">0</span></span>
                 </div>
                 <div class="summary-row-bottom" id="sum-net">
                     الرصيد عليه: 0
@@ -1091,8 +1129,8 @@
                     <input type="datetime-local" id="input-tx-date">
                 </div>
                 <div class="modal-actions">
-                    <button class="btn-red" onclick="saveTransaction('alayh')">عليه (مدين)</button>
-                    <button class="btn-green" onclick="saveTransaction('lah')">له (دائن)</button>
+                    <button class="btn-red" id="tx-label-alayh" onclick="saveTransaction('alayh')">عليه (مدين)</button>
+                    <button class="btn-green" id="tx-label-lah" onclick="saveTransaction('lah')">له (دائن)</button>
                 </div>
             </div>
         </div>
@@ -1110,6 +1148,11 @@
                     <button class="btn-brown" onclick="exportBackupFile()">⬇️ تصدير ملف</button>
                     <button class="btn-green" onclick="copyBackupText()">📋 نسخ الكود</button>
                 </div>
+                <div class="backup-btn-row" style="margin-top:8px;">
+                    <button class="btn-green" onclick="exportBackupToDrive()">☁️ حفظ في Google Drive</button>
+                    <button class="btn-brown" onclick="restoreBackupFromDrive()">📂 استعادة من Google Drive</button>
+                </div>
+                <p style="font-size:12px;color:#666;line-height:1.7;margin:8px 0;">سيُفتح مستعرض الملفات في الهاتف. اختر Google Drive ثم مكان الحفظ أو ملف النسخة الاحتياطية.</p>
                 <div class="form-group">
                     <label>استيراد من ملف أو لصق نص النسخة الاحتياطية:</label>
                     <input type="file" id="backup-file-input" accept=".json,.txt" onchange="loadBackupFile(event)" style="margin-bottom:8px; font-size:13px;">
@@ -1145,6 +1188,60 @@
         </div>
     </div>
 
+    <!-- ================= MODAL: REPORTS ================= -->
+    <div id="report-modal" class="modal-overlay view-hidden">
+        <div class="modal-card" style="max-width:560px;width:96%;max-height:92vh;overflow:auto;">
+            <div class="modal-header">
+                <span>🧾 التقارير وكشف الحساب</span>
+                <span style="cursor:pointer" onclick="closeReportModal()">✖</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="report-client">الحساب / العميل</label>
+                    <select id="report-client" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:7px;font-size:15px;">
+                        <option value="all">جميع الحسابات</option>
+                    </select>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div class="form-group"><label for="report-from">من تاريخ</label><input type="date" id="report-from"></div>
+                    <div class="form-group"><label for="report-to">إلى تاريخ</label><input type="date" id="report-to"></div>
+                </div>
+                <button class="btn-brown" style="width:100%;padding:12px;" onclick="generateReport()">عرض التقرير</button>
+                <div id="report-output" style="margin-top:14px;"></div>
+                <div class="modal-actions" id="report-actions" style="display:none;">
+                    <button class="btn-green" onclick="printReport()">🖨️ طباعة / حفظ PDF</button>
+                    <button class="btn-cancel" onclick="closeReportModal()">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: TERMINOLOGY SETTINGS ================= -->
+    <div id="terms-modal" class="modal-overlay view-hidden">
+        <div class="modal-card" style="max-width:420px;">
+            <div class="modal-header"><span>إعدادات مسميات الأرصدة</span><span style="cursor:pointer" onclick="closeTermsSettings()">✖</span></div>
+            <div class="modal-body">
+                <p style="margin:0 0 14px;color:#666;font-size:14px;">غيّر المسميات التي تظهر في الحسابات والتقارير دون التأثير على الأرقام أو البيانات.</p>
+                <div class="form-group"><label for="term-alayh-input">مسمى (عليه / مدين)</label><input id="term-alayh-input" type="text" maxlength="24" placeholder="مثال: مدين"></div>
+                <div class="form-group"><label for="term-lah-input">مسمى (له / دائن)</label><input id="term-lah-input" type="text" maxlength="24" placeholder="مثال: دائن"></div>
+                <div class="modal-actions"><button class="btn-green" onclick="saveTermsSettings()">حفظ المسميات</button><button class="btn-cancel" onclick="resetTermsSettings()">استعادة الافتراضي</button><button class="btn-cancel" onclick="closeTermsSettings()">إغلاق</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: EMAIL BACKUP ================= -->
+    <div id="email-backup-modal" class="modal-overlay view-hidden">
+        <div class="modal-card" style="max-width:440px;">
+            <div class="modal-header"><span>✉️ الحفظ عبر البريد الإلكتروني</span><span style="cursor:pointer" onclick="closeEmailBackupSettings()">✖</span></div>
+            <div class="modal-body">
+                <p style="margin:0 0 12px;color:#555;font-size:14px;line-height:1.8;">أرسل نسخة احتياطية من حساباتك إلى بريدك الإلكتروني، ثم احتفظ بالرسالة لاستعادة بياناتك عند الحاجة.</p>
+                <div class="form-group"><label for="backup-email-input">البريد الإلكتروني</label><input id="backup-email-input" type="email" inputmode="email" placeholder="name@example.com" autocomplete="email"></div>
+                <div style="background:#fff8e1;border:1px solid #f0d98a;border-radius:8px;padding:10px;font-size:13px;line-height:1.8;color:#6d5713;margin-bottom:12px;">هذه نسخة احتياطية تُرسل كمرفق إلى بريدك، وليست مزامنة تلقائية. التطبيق يستمر في حفظ البيانات على الهاتف، ويمكن استعادة النسخة من ملف JSON.</div>
+                <div class="modal-actions"><button class="btn-green" onclick="sendBackupByEmail()">إرسال نسخة إلى البريد</button><button class="btn-cancel" onclick="closeEmailBackupSettings()">إغلاق</button></div>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= MODAL: CONFIRM DIALOG (موافق / إلغاء) ================= -->
     <div id="confirm-modal" class="modal-overlay view-hidden">
         <div class="modal-card" style="max-width:340px;">
@@ -1165,6 +1262,19 @@
     <script>
         const STORAGE_KEY = 'brown_ledger_v3_data';
         const STATE_KEY = 'brown_ledger_v3_state';
+        const TERMS_KEY = 'brown_ledger_terms_v1';
+        const DEFAULT_TERMS = { alayh: 'عليه (مدين)', lah: 'له (دائن)' };
+        let ledgerTerms = (() => { try { return { ...DEFAULT_TERMS, ...(JSON.parse(localStorage.getItem(TERMS_KEY)) || {}) }; } catch (_) { return { ...DEFAULT_TERMS }; } })();
+        const termAlayh = () => ledgerTerms.alayh || DEFAULT_TERMS.alayh;
+        const termLah = () => ledgerTerms.lah || DEFAULT_TERMS.lah;
+        function applyTermsToStaticLabels() {
+            const pairs = [['pill-alayh-label', termAlayh()], ['pill-lah-label', termLah()], ['main-label-alayh', termAlayh()], ['main-label-lah', termLah()], ['drawer-label-alayh', termAlayh()], ['drawer-label-lah', termLah()], ['sum-label-alayh', termAlayh()], ['sum-label-lah', termLah()], ['tx-label-alayh', termAlayh()], ['tx-label-lah', termLah()]];
+            pairs.forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.textContent = value; });
+        }
+        function openTermsSettings() { document.getElementById('term-alayh-input').value = ledgerTerms.alayh; document.getElementById('term-lah-input').value = ledgerTerms.lah; document.getElementById('terms-modal').classList.remove('view-hidden'); }
+        function closeTermsSettings() { document.getElementById('terms-modal').classList.add('view-hidden'); }
+        function saveTermsSettings() { const a = document.getElementById('term-alayh-input').value.trim(); const l = document.getElementById('term-lah-input').value.trim(); if (!a || !l) return alert('يرجى إدخال المسمّيين.'); ledgerTerms = { alayh: a, lah: l }; localStorage.setItem(TERMS_KEY, JSON.stringify(ledgerTerms)); applyTermsToStaticLabels(); renderClients(); if (currentClientId) renderTransactions(); if (lastReportHTML) { lastReportHTML = ''; document.getElementById('report-output').innerHTML = ''; document.getElementById('report-actions').style.display = 'none'; } closeTermsSettings(); alert('تم حفظ المسميات الجديدة.'); }
+        function resetTermsSettings() { ledgerTerms = { ...DEFAULT_TERMS }; localStorage.setItem(TERMS_KEY, JSON.stringify(ledgerTerms)); openTermsSettings(); applyTermsToStaticLabels(); renderClients(); if (currentClientId) renderTransactions(); }
 const defaultData = [];
 
         let clients = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData;
@@ -1177,6 +1287,8 @@ const defaultData = [];
         let selectionMode = false;
         let selectedTxIds = new Set();
         let confirmCallback = null;
+
+        applyTermsToStaticLabels();
 
         function saveData() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
@@ -1255,7 +1367,7 @@ const defaultData = [];
                 closeDrawer();
                 return;
             }
-            const modals = ['client-action-modal','client-modal','tx-modal','backup-modal','password-modal','confirm-modal'];
+            const modals = ['client-action-modal','client-modal','tx-modal','backup-modal','password-modal','email-backup-modal','confirm-modal'];
             for (const m of modals) {
                 if (!document.getElementById(m).classList.contains('view-hidden')) {
                     closeModals();
@@ -1607,7 +1719,7 @@ const defaultData = [];
                 row.innerHTML = `
                     <div class="tx-date">${checkboxHtml}<span>${formatDateArabic(tx.date)}</span></div>
                     <div class="tx-amount-box ${amountBg}">${formatNumber(tx.amount)}</div>
-                    <div class="tx-details">${tx.details || (tx.type === 'alayh' ? 'عليه' : 'له')}</div>
+                    <div class="tx-details">${tx.details || (tx.type === 'alayh' ? termAlayh() : termLah())}</div>
                     <div class="tx-amount-box ${balBg}">${formatNumber(tx.runningBalance)}</div>
                 `;
                 container.appendChild(row);
@@ -1619,10 +1731,10 @@ const defaultData = [];
 
             const netEl = document.getElementById('sum-net');
             if (stats.net > 0) {
-                netEl.textContent = `الرصيد عليه: ${formatNumber(stats.net)}`;
+                netEl.textContent = `الرصيد ${termAlayh()}: ${formatNumber(stats.net)}`;
                 netEl.style.color = '#FFCDD2';
             } else if (stats.net < 0) {
-                netEl.textContent = `الرصيد له: ${formatNumber(stats.net)}`;
+                netEl.textContent = `الرصيد ${termLah()}: ${formatNumber(stats.net)}`;
                 netEl.style.color = '#C8E6C9';
             } else {
                 netEl.textContent = `الرصيد متساوي: 0`;
@@ -1710,7 +1822,7 @@ const defaultData = [];
             if (!amount || amount <= 0) return alert('يرجى إدخال مبلغ صحيح');
 
             const client = clients.find(c => c.id === currentClientId);
-            const defaultDetail = type === 'alayh' ? 'عليه' : 'ما سدده';
+            const defaultDetail = type === 'alayh' ? termAlayh() : 'ما سدده';
 
             if (editingTxId) {
                 const tx = client.transactions.find(t => t.id === editingTxId);
@@ -1734,12 +1846,15 @@ const defaultData = [];
         }
 
         /* Backup, Restore & CSV */
+        function createFullBackup() {
+            return { format: 'alshami-ledger-backup', version: 2, createdAt: new Date().toISOString(), clients, terms: ledgerTerms };
+        }
         function openBackupModal() {
-            document.getElementById('backup-json-area').value = JSON.stringify(clients);
+            document.getElementById('backup-json-area').value = JSON.stringify(createFullBackup(), null, 2);
             document.getElementById('backup-modal').classList.remove('view-hidden');
         }
         function exportBackupFile() {
-            const blob = new Blob([JSON.stringify(clients, null, 2)], { type: 'application/json' });
+            const blob = new Blob([JSON.stringify(createFullBackup(), null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             const today = new Date().toISOString().slice(0, 10);
@@ -1749,7 +1864,7 @@ const defaultData = [];
             URL.revokeObjectURL(url);
         }
         function copyBackupText() {
-            const text = JSON.stringify(clients);
+            const text = JSON.stringify(createFullBackup());
             navigator.clipboard?.writeText(text);
             alert('تم نسخ نص النسخة الاحتياطية');
         }
@@ -1767,9 +1882,15 @@ const defaultData = [];
             if (!raw) return alert('يرجى إدخال أو اختيار ملف نسخة احتياطية');
             try {
                 const parsed = JSON.parse(raw);
-                if (!Array.isArray(parsed)) throw new Error('Invalid format');
+                const restoredClients = Array.isArray(parsed) ? parsed : (parsed && parsed.format === 'alshami-ledger-backup' && Array.isArray(parsed.clients) ? parsed.clients : null);
+                if (!restoredClients) throw new Error('Invalid format');
                 askConfirm("سيتم استبدال البيانات الحالية بالنسخة الاحتياطية، هل أنت موافق؟", () => {
-                    clients = parsed;
+                    clients = restoredClients;
+                    if (!Array.isArray(parsed) && parsed.terms && typeof parsed.terms === 'object') {
+                        ledgerTerms = { ...DEFAULT_TERMS, ...parsed.terms };
+                        localStorage.setItem(TERMS_KEY, JSON.stringify(ledgerTerms));
+                        applyTermsToStaticLabels();
+                    }
                     saveData();
                     closeModals();
                     goBackToMain();
@@ -1779,6 +1900,45 @@ const defaultData = [];
                 alert('صيغة النسخة الاحتياطية غير صحيحة');
             }
         }
+        function openEmailBackupSettings() {
+            const saved = localStorage.getItem('brown_ledger_backup_email') || '';
+            document.getElementById('backup-email-input').value = saved;
+            document.getElementById('email-backup-modal').classList.remove('view-hidden');
+        }
+        function closeEmailBackupSettings() { document.getElementById('email-backup-modal').classList.add('view-hidden'); }
+        function exportBackupToDrive() {
+            const payload = JSON.stringify(createFullBackup(), null, 2);
+            if (window.AndroidBridge && typeof window.AndroidBridge.saveBackupToDrive === 'function') {
+                window.AndroidBridge.saveBackupToDrive(payload);
+                return;
+            }
+            alert('حفظ Google Drive المباشر متاح في إصدار Android. يمكنك تصدير الملف ثم رفعه إلى Google Drive.');
+            exportBackupFile();
+        }
+        function restoreBackupFromDrive() {
+            if (window.AndroidBridge && typeof window.AndroidBridge.restoreBackupFromDrive === 'function') {
+                window.AndroidBridge.restoreBackupFromDrive();
+                return;
+            }
+            alert('اختر ملف النسخة الاحتياطية من Google Drive عبر اختيار الملف التالي.');
+            document.getElementById('backup-file-input').click();
+        }
+        function receiveDriveBackup(jsonText) {
+            document.getElementById('backup-json-area').value = jsonText;
+            alert('تم تحميل النسخة من Google Drive. اضغط «استيراد واستعادة» لإتمام الاستعادة بعد مراجعتها.');
+        }
+
+        function sendBackupByEmail() {
+            const email = document.getElementById('backup-email-input').value.trim();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return alert('يرجى إدخال بريد إلكتروني صحيح.');
+            if (!window.AndroidBridge || typeof window.AndroidBridge.sendBackupEmail !== 'function') {
+                return alert('إرسال النسخة كمرفق متاح في إصدار Android من التطبيق. يمكنك من المتصفح تصدير ملف النسخة ثم إرفاقه برسالة بريد.');
+            }
+            localStorage.setItem('brown_ledger_backup_email', email);
+            const payload = JSON.stringify(createFullBackup());
+            window.AndroidBridge.sendBackupEmail(email, payload);
+        }
+
         function exportAllSummaryCSV() {
             let csv = "\uFEFFالاسم,الهاتف,إجمالي عليه,إجمالي له,الصافي,الحالة\n";
             clients.forEach(c => {
@@ -1795,8 +1955,61 @@ const defaultData = [];
             URL.revokeObjectURL(url);
         }
 
+        let lastReportHTML = '';
+        function dateOnly(value) { return String(value || '').slice(0, 10); }
+        function localDateInputValue(date) { const y=date.getFullYear(), m=String(date.getMonth()+1).padStart(2,'0'), d=String(date.getDate()).padStart(2,'0'); return `${y}-${m}-${d}`; }
+        function openReportModal() {
+            const select = document.getElementById('report-client');
+            select.innerHTML = '<option value="all">جميع الحسابات</option>' + clients.map(c => `<option value="${String(c.id).replace(/"/g,'')} ">${escapeReportText(c.name)}</option>`).join('');
+            if (currentClientId && clients.some(c => c.id === currentClientId)) select.value = String(currentClientId);
+            const today = new Date();
+            const first = new Date(today.getFullYear(), today.getMonth(), 1);
+            document.getElementById('report-from').value = localDateInputValue(first);
+            document.getElementById('report-to').value = localDateInputValue(today);
+            document.getElementById('report-output').innerHTML = '';
+            document.getElementById('report-actions').style.display = 'none';
+            lastReportHTML = '';
+            document.getElementById('report-modal').classList.remove('view-hidden');
+        }
+        function escapeReportText(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+        function closeReportModal() { document.body.classList.remove('report-print-mode'); document.getElementById('report-modal').classList.add('view-hidden'); }
+        function generateReport() {
+            const selected = document.getElementById('report-client').value;
+            const from = document.getElementById('report-from').value;
+            const to = document.getElementById('report-to').value;
+            if (from && to && from > to) return alert('تاريخ البداية يجب أن يكون قبل تاريخ النهاية.');
+            const chosen = selected === 'all' ? clients : clients.filter(c => String(c.id) === selected.trim());
+            const rows = [];
+            chosen.forEach(client => (client.transactions || []).forEach(tx => {
+                const d = dateOnly(tx.date);
+                if ((!from || d >= from) && (!to || d <= to)) rows.push({client, tx});
+            }));
+            rows.sort((a,b) => new Date(a.tx.date) - new Date(b.tx.date));
+            let totalAlayh = 0, totalLah = 0, openingBalance = 0;
+            chosen.forEach(client => (client.transactions || []).forEach(tx => {
+                const d = dateOnly(tx.date);
+                if (from && d < from) openingBalance += (tx.type === 'alayh' ? 1 : -1) * (Number(tx.amount)||0);
+            }));
+            rows.forEach(({tx}) => { if (tx.type === 'alayh') totalAlayh += Number(tx.amount)||0; else totalLah += Number(tx.amount)||0; });
+            const periodNet = totalAlayh - totalLah;
+            const closingBalance = openingBalance + periodNet;
+            const title = selected === 'all' ? 'تقرير جميع الحسابات' : `كشف حساب: ${chosen[0]?.name || ''}`;
+            const bodyRows = rows.map(({client,tx}) => `<tr><td>${escapeReportText(dateOnly(tx.date))}</td>${selected === 'all' ? `<td>${escapeReportText(client.name)}</td>` : ''}<td>${tx.type === 'alayh' ? termAlayh() : termLah()}</td><td>${escapeReportText(tx.details || '')}</td><td>${formatNumber(Number(tx.amount)||0)}</td></tr>`).join('');
+            const period = `الفترة: ${from || 'البداية'} إلى ${to || 'حتى الآن'}`;
+            lastReportHTML = `<section id="report-print-area" dir="rtl"><h2>دفتر الحسابات – الشامي</h2><h3>${escapeReportText(title)}</h3><p>${escapeReportText(period)}</p><div class="report-totals"><span>الرصيد السابق: <b>${openingBalance > 0 ? termAlayh() + ' ' : openingBalance < 0 ? termLah() + ' ' : ''}${formatNumber(Math.abs(openingBalance))}</b></span><span>إجمالي ${termAlayh()} بالفترة: <b>${formatNumber(totalAlayh)}</b></span><span>إجمالي ${termLah()} بالفترة: <b>${formatNumber(totalLah)}</b></span><strong>الرصيد الختامي: ${closingBalance > 0 ? termAlayh() + ' ' : closingBalance < 0 ? termLah() + ' ' : ''}${formatNumber(Math.abs(closingBalance))}</strong></div><table class="report-table"><thead><tr><th>التاريخ</th>${selected === 'all' ? '<th>الحساب</th>' : ''}<th>النوع</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${bodyRows || `<tr><td colspan="${selected === 'all' ? 5 : 4}">لا توجد عمليات في الفترة المحددة</td></tr>`}</tbody></table><p class="report-count">عدد العمليات: ${rows.length}</p></section>`;
+            document.getElementById('report-output').innerHTML = lastReportHTML;
+            document.getElementById('report-actions').style.display = 'flex';
+        }
+        function printReport() {
+            if (!lastReportHTML) return alert('اعرض التقرير أولاً.');
+            document.body.classList.add('report-print-mode');
+            printStatement();
+        }
+
         function closeModals() {
-            ['client-action-modal','client-modal','tx-modal','backup-modal','password-modal'].forEach(id => {
+            ['client-action-modal','client-modal','tx-modal','backup-modal','password-modal','terms-modal','email-backup-modal'].forEach(id => {
                 document.getElementById(id).classList.add('view-hidden');
             });
         }
@@ -1808,8 +2021,8 @@ const defaultData = [];
         function shareWhatsApp() {
             const client = clients.find(c => c.id === currentClientId);
             const stats = calculateClientStats(client);
-            const statusText = stats.net > 0 ? `الرصيد عليه: ${formatNumber(stats.net)}` :
-                               stats.net < 0 ? `الرصيد له: ${formatNumber(stats.net)}` : `الرصيد: 0`;
+            const statusText = stats.net > 0 ? `الرصيد ${termAlayh()}: ${formatNumber(stats.net)}` :
+                               stats.net < 0 ? `الرصيد ${termLah()}: ${formatNumber(stats.net)}` : `الرصيد: 0`;
             const msg = `كشف حساب: ${client.name}\nإجمالي عليه: ${formatNumber(stats.totalAlayh)}\nإجمالي له: ${formatNumber(stats.totalLah)}\n${statusText}`;
             const phone = client.phone ? client.phone.replace(/[^0-9]/g, '') : '';
             window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
@@ -1924,6 +2137,24 @@ const defaultData = [];
             closeModals();
             alert('تم إلغاء كلمة المرور؛ سيفتح التطبيق مباشرة');
         }
+
+        // Android native print dialog (also supports Save as PDF). Browser fallback for HTML preview.
+        function printStatement() {
+            try {
+                if (window.AndroidBridge && typeof window.AndroidBridge.printPage === 'function') {
+                    window.AndroidBridge.printPage();
+                    return;
+                }
+            } catch (e) {
+                console.error('Android print bridge failed:', e);
+            }
+            if (typeof window.print === 'function') {
+                window.print();
+            } else {
+                alert('الطباعة غير متاحة في هذا المتصفح.');
+            }
+        }
+
         renderClients();
         checkLockOnStart();
         if (savedState.view === 'details' && savedState.clientId) {
