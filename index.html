@@ -757,6 +757,119 @@
         .view-hidden {
             display: none !important;
         }
+    
+
+        /* ===== Modern visual refresh: retain the original data and business logic ===== */
+        :root {
+            --brown-dark:#4b3029; --brown-primary:#624039; --brown-light:#8a6a60;
+            --brown-bg:#f2ece7; --border:#dfd4cd; --red-badge:#d95b5b; --green-badge:#398b52;
+        }
+        html, body { width:100%; height:100%; min-height:100%; overflow:hidden; background:#faf8f6; }
+        body { width:100%; max-width:none; height:100dvh; max-height:100dvh; margin:0 auto; background:#fff; box-shadow:none; }
+        #main-view, #details-view { width:100%; max-width:560px; margin:0 auto; background:#fff; }
+        .app-header {
+            min-height:62px; padding:10px 16px; background:linear-gradient(115deg,#4b3029,#624039);
+            box-shadow:0 2px 8px rgba(55,32,25,.13); flex-shrink:0;
+        }
+        .header-title { font-size:20px; font-weight:800; gap:12px; }
+        .header-actions { gap:7px; }
+        .icon-btn { font-size:21px; padding:7px 9px; border-radius:10px; }
+        .search-box { padding:10px 14px; background:#f4efeb; border-bottom:1px solid #e6ddd7; }
+        .search-box input {
+            min-height:44px; padding:10px 14px; border:1.5px solid #a8958c; border-radius:12px;
+            font-size:16px; background:#fff; color:#2c211e; box-shadow:0 1px 3px rgba(0,0,0,.04);
+        }
+        .search-box input:focus { border-color:#624039; box-shadow:0 0 0 3px rgba(98,64,57,.10); }
+        .filter-pills { gap:8px; margin-top:9px; }
+        .filter-pill { padding:7px 8px; border-radius:9px; font-size:13px; }
+        .global-strip { padding:10px 12px; background:#fbf8f5; font-size:14px; }
+        .main-table-header {
+            margin:0 12px; border-radius:11px 11px 0 0; padding:11px 8px;
+            background:#55372f; font-size:15px; box-shadow:0 2px 5px rgba(0,0,0,.08);
+        }
+        .client-list { padding:10px 12px 90px; }
+        .client-card {
+            border:1.5px solid #d8cbc3; border-radius:13px; padding:13px 11px; margin-bottom:9px;
+            box-shadow:0 2px 7px rgba(75,48,41,.06); background:#fff;
+        }
+        .client-name { font-size:17px; color:#33231e; }
+        .ops-badge { border-radius:8px; padding:5px 8px; }
+        .fab {
+            bottom:calc(18px + env(safe-area-inset-bottom)); left:16px; min-height:50px; padding:11px 18px;
+            border-radius:13px; background:#55372f; box-shadow:0 5px 14px rgba(45,27,22,.25); font-size:15px;
+        }
+        /* Detail screen matches the supplied reference layout */
+        #details-view .app-header { min-height:64px; }
+        #details-view #tx-search-bar { padding:10px 14px; }
+        .client-info-compact {
+            margin:8px 12px 9px; border:2px solid #70564d; border-radius:15px;
+            padding:12px 13px; gap:10px; background:linear-gradient(180deg,#fff 0%,#fdfbf9 100%);
+            box-shadow:0 2px 7px rgba(65,43,36,.07);
+        }
+        .compact-top-split { padding-bottom:10px; border-bottom:1px dashed #ded3cd; }
+        .compact-name-stack { align-items:center; flex:1; }
+        .compact-name-stack h2 { color:#171312; font-size:23px; line-height:1.35; }
+        .compact-phone { background:#f0ece8; color:#563a32; border-radius:8px; padding:4px 11px; font-size:15px; }
+        .compact-update-btn {
+            min-width:66px; min-height:66px; padding:8px 12px; border-radius:13px;
+            background:#f5f0eb; border:1.5px solid #9a8176; font-size:14px;
+        }
+        .compact-bottom-row { min-height:46px; }
+        .compact-add-btn {
+            min-height:44px; padding:9px 17px; border-radius:11px; background:#55372f; font-size:15px;
+            box-shadow:0 2px 4px rgba(0,0,0,.08);
+        }
+        .compact-side-actions { gap:8px; }
+        .compact-icon-btn {
+            min-height:40px; padding:7px 12px; border-radius:10px; border:1.5px solid #9a8176;
+            background:#f7f3ef; font-size:14px;
+        }
+        .selection-bar { margin:0 12px 8px; border-radius:10px; flex-wrap:wrap; }
+        .tx-table-header {
+            margin:5px 12px 0; padding:11px 5px; border-radius:11px 11px 0 0;
+            background:#55372f; font-size:15px; gap:5px;
+        }
+        .tx-list { padding:4px 12px calc(112px + env(safe-area-inset-bottom)); }
+        .tx-row {
+            grid-template-columns:minmax(0,1.05fr) minmax(0,1.05fr) minmax(0,1.15fr) minmax(0,1.05fr);
+            gap:5px; min-height:66px; padding:8px 5px; border-left:1px solid #e8e2de; border-right:1px solid #e8e2de;
+            border-bottom:1px solid #e3ddd9; background:#fff;
+        }
+        .tx-date { font-size:12px; line-height:1.45; flex-direction:column; gap:1px; }
+        .tx-amount-box { min-height:48px; border-radius:9px; font-size:16px; padding:8px 3px; }
+        .bg-red-soft { background:#ef9b9b; color:#241615; }
+        .bg-green-soft { background:#a9d9b0; color:#17351e; }
+        .tx-details { font-size:15px; font-weight:800; line-height:1.3; }
+        .bottom-summary {
+            max-width:560px; left:50%; transform:translateX(-50%); width:100%;
+            min-height:78px; padding:11px 16px calc(12px + env(safe-area-inset-bottom));
+            border-radius:15px 15px 0 0; background:linear-gradient(110deg,#4b3029,#624039);
+            box-shadow:0 -3px 12px rgba(50,31,25,.12);
+        }
+        .summary-row-top { font-size:15px; padding:0 3px 0 12px; }
+        .summary-row-bottom { font-size:18px; padding-top:5px; color:#ffd4d4; }
+        .quick-add-icon { width:48px; height:48px; border-radius:12px; font-size:27px; }
+        .modal-overlay { z-index:1200; backdrop-filter:blur(2px); }
+        .modal-card { border-radius:16px; box-shadow:0 12px 34px rgba(0,0,0,.24); }
+        .modal-header { padding:14px 16px; font-size:17px; }
+        .modal-body { padding:16px; }
+        .form-group input, .form-group textarea { min-height:44px; border-radius:10px; font-size:16px; }
+        .btn-brown,.btn-red,.btn-green,.btn-cancel { min-height:44px; border-radius:10px; font-size:15px; }
+        .side-drawer { max-width:84vw; }
+        @media (max-width:370px) {
+            .tx-table-header,.tx-row { grid-template-columns:minmax(0,1fr) minmax(0,.95fr) minmax(0,1fr) minmax(0,.95fr); gap:3px; }
+            .tx-table-header { font-size:12px; }
+            .tx-date { font-size:10px; }
+            .tx-amount-box { font-size:14px; }
+            .tx-details { font-size:13px; }
+            .compact-name-stack h2 { font-size:20px; }
+        }
+        @media print {
+            html,body { height:auto; overflow:visible; }
+            #main-view,#details-view { height:auto; max-height:none; }
+            .tx-list,.client-list { overflow:visible; }
+        }
+
     </style>
 </head>
 <body>
@@ -1052,17 +1165,7 @@
     <script>
         const STORAGE_KEY = 'brown_ledger_v3_data';
         const STATE_KEY = 'brown_ledger_v3_state';
-const defaultData = [
-            {
-                id: 1,
-                name: "عثمان",
-                phone: "05888652",
-                transactions: [
-                    { id: 101, type: "alayh", amount: 1000, details: "عليه", date: "2026-12-01T10:39" },
-                    { id: 102, type: "lah", amount: 500, details: "ما سدده", date: "2026-12-01T10:42" }
-                ]
-            }
-        ];
+const defaultData = [];
 
         let clients = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData;
         let savedState = JSON.parse(localStorage.getItem(STATE_KEY)) || { view: 'main', clientId: null };
@@ -1125,16 +1228,26 @@ const defaultData = [
             document.getElementById('confirm-title').textContent = title;
             document.getElementById('confirm-message').textContent = message;
             confirmCallback = onOk;
+            document.getElementById('confirm-modal').style.display = 'flex';
             document.getElementById('confirm-modal').classList.remove('view-hidden');
         }
         function closeConfirmModal(accepted) {
-            document.getElementById('confirm-modal').classList.add('view-hidden');
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('view-hidden');
+            modal.style.display = 'none';
             const cb = confirmCallback;
             confirmCallback = null;
-            if (accepted && typeof cb === 'function') cb();
+            if (accepted && typeof cb === 'function') {
+                try { cb(); }
+                catch (error) { console.error('Confirm action failed:', error); alert('تعذر تنفيذ الأمر، حاول مرة أخرى.'); }
+            }
         }
-        document.getElementById('confirm-ok-btn').onclick = () => closeConfirmModal(true);
-        document.getElementById('confirm-cancel-btn').onclick = () => closeConfirmModal(false);
+        document.getElementById('confirm-ok-btn').addEventListener('click', (event) => {
+            event.preventDefault(); event.stopPropagation(); closeConfirmModal(true);
+        });
+        document.getElementById('confirm-cancel-btn').addEventListener('click', (event) => {
+            event.preventDefault(); event.stopPropagation(); closeConfirmModal(false);
+        });
 
         /* Android Back Button & Exit Confirmation */
         function handleBackAction() {
@@ -1163,12 +1276,25 @@ const defaultData = [
         }
 
         function promptExitApp() {
-            askConfirm("هل تريد الخروج؟", () => {
+            askConfirm("هل تريد الخروج من التطبيق؟", () => {
                 saveCurrentPosition('main', null);
-                if (window.AndroidBridge && typeof window.AndroidBridge.exitApp === 'function') {
-                    window.AndroidBridge.exitApp();
-                } else {
-                    try { window.close(); } catch (e) {}
+                // Support the native bridges commonly used by Android WebView wrappers.
+                try {
+                    if (window.AndroidBridge && typeof window.AndroidBridge.exitApp === 'function') {
+                        window.AndroidBridge.exitApp(); return;
+                    }
+                    const appPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+                    if (appPlugin && typeof appPlugin.exitApp === 'function') { appPlugin.exitApp(); return; }
+                    if (window.navigator && window.navigator.app && typeof window.navigator.app.exitApp === 'function') {
+                        window.navigator.app.exitApp(); return;
+                    }
+                    window.close();
+                    // Browsers block window.close() for ordinary tabs; explain rather than leaving a dead dialog.
+                    setTimeout(() => {
+                        if (!document.hidden) alert('تم تأكيد الخروج. أغلق التطبيق من زر الرجوع أو التطبيقات المفتوحة في الهاتف.');
+                    }, 120);
+                } catch (e) {
+                    alert('تم تأكيد الخروج. أغلق التطبيق من زر الرجوع أو التطبيقات المفتوحة في الهاتف.');
                 }
             }, "خروج من التطبيق");
         }
