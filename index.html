@@ -1354,12 +1354,21 @@ const defaultData = [];
                 catch (error) { console.error('Confirm action failed:', error); alert('تعذر تنفيذ الأمر، حاول مرة أخرى.'); }
             }
         }
-        document.getElementById('confirm-ok-btn').addEventListener('click', (event) => {
-            event.preventDefault(); event.stopPropagation(); closeConfirmModal(true);
-        });
-        document.getElementById('confirm-cancel-btn').addEventListener('click', (event) => {
-            event.preventDefault(); event.stopPropagation(); closeConfirmModal(false);
-        });
+        // اجعل الزرين من نوع button واربط كل زر بوظيفته مباشرة دون إرسال نموذج أو إعادة تحميل الصفحة.
+        const confirmOkButton = document.getElementById('confirm-ok-btn');
+        const confirmCancelButton = document.getElementById('confirm-cancel-btn');
+        confirmOkButton.type = 'button';
+        confirmCancelButton.type = 'button';
+        confirmOkButton.onclick = function(event) {
+            if (event) { event.preventDefault(); event.stopPropagation(); }
+            closeConfirmModal(true);
+            return false;
+        };
+        confirmCancelButton.onclick = function(event) {
+            if (event) { event.preventDefault(); event.stopPropagation(); }
+            closeConfirmModal(false);
+            return false;
+        };
 
         /* Android Back Button & Exit Confirmation */
         function handleBackAction() {
@@ -1389,24 +1398,12 @@ const defaultData = [];
 
         function promptExitApp() {
             askConfirm("هل تريد الخروج من التطبيق؟", () => {
-                saveCurrentPosition('main', null);
-                // Support the native bridges commonly used by Android WebView wrappers.
-                try {
-                    if (window.AndroidBridge && typeof window.AndroidBridge.exitApp === 'function') {
-                        window.AndroidBridge.exitApp(); return;
-                    }
-                    const appPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
-                    if (appPlugin && typeof appPlugin.exitApp === 'function') { appPlugin.exitApp(); return; }
-                    if (window.navigator && window.navigator.app && typeof window.navigator.app.exitApp === 'function') {
-                        window.navigator.app.exitApp(); return;
-                    }
-                    window.close();
-                    // Browsers block window.close() for ordinary tabs; explain rather than leaving a dead dialog.
-                    setTimeout(() => {
-                        if (!document.hidden) alert('تم تأكيد الخروج. أغلق التطبيق من زر الرجوع أو التطبيقات المفتوحة في الهاتف.');
-                    }, 120);
-                } catch (e) {
-                    alert('تم تأكيد الخروج. أغلق التطبيق من زر الرجوع أو التطبيقات المفتوحة في الهاتف.');
+                // هذا الأمر لا يُستدعى إلا بعد ضغط «موافق».
+                try { saveCurrentPosition('main', null); } catch (e) {}
+                if (window.AndroidBridge && typeof window.AndroidBridge.exitApp === 'function') {
+                    window.AndroidBridge.exitApp();
+                } else {
+                    alert('تعذر إغلاق التطبيق: لم يتصل جسر Android بهذه النسخة.');
                 }
             }, "خروج من التطبيق");
         }
