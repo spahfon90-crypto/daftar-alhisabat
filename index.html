@@ -1287,6 +1287,8 @@ const defaultData = [];
         let selectionMode = false;
         let selectedTxIds = new Set();
         let confirmCallback = null;
+        // سجل الشاشات كما في برنامج المناديب: التفاصيل تُضاف، والرجوع يعيد للرئيسية.
+        let navStack = ['main'];
 
         applyTermsToStaticLabels();
 
@@ -1367,11 +1369,16 @@ const defaultData = [];
                 closeDrawer();
                 return;
             }
-            const modals = ['client-action-modal','client-modal','tx-modal','backup-modal','password-modal','email-backup-modal','confirm-modal'];
+            const modals = ['client-action-modal','client-modal','tx-modal','backup-modal','password-modal','email-backup-modal','terms-modal','report-modal','confirm-modal'];
             for (const m of modals) {
-                if (!document.getElementById(m).classList.contains('view-hidden')) {
-                    closeModals();
-                    closeConfirmModal(false);
+                const el = document.getElementById(m);
+                if (el && !el.classList.contains('view-hidden')) {
+                    if (m === 'confirm-modal') closeConfirmModal(false);
+                    else {
+                        closeModals();
+                        const report = document.getElementById('report-modal');
+                        if (report) report.classList.add('view-hidden');
+                    }
                     return;
                 }
             }
@@ -1379,41 +1386,49 @@ const defaultData = [];
                 exitSelectionMode();
                 return;
             }
-            const detailsVisible = !document.getElementById('details-view').classList.contains('view-hidden');
-            if (detailsVisible) {
-                goBackToMain();
-            } else {
-                promptExitApp();
+            if (navStack.length > 1) {
+                navStack.pop();
+                goBackToMain(true);
+                return;
+            }
+            promptExitApp();
+        }
+
+        function runNativeExit() {
+            // في هذا المشروع يعمل التطبيق داخل Android WebView؛ لذلك نستخدم
+            // الجسر الأصلي المسجل في MainActivity أولاً، ولا نعتمد على Capacitor
+            // الذي قد يكون موجوداً دون أن تكون إضافة App مهيأة فعلياً.
+            try {
+                if (window.AndroidBridge && typeof window.AndroidBridge.exitApp === 'function') {
+                    window.AndroidBridge.exitApp();
+                    return;
+                }
+
+                // مسار احتياطي إذا شُغّل المشروع لاحقاً داخل Capacitor.
+                const capacitorApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+                if (capacitorApp && typeof capacitorApp.exitApp === 'function') {
+                    capacitorApp.exitApp();
+                    return;
+                }
+
+                alert('تعذر الاتصال بأمر إغلاق التطبيق في أندرويد.');
+            } catch (e) {
+                console.error('Native exit failed:', e);
+                alert('تعذر إغلاق التطبيق. حاول استخدام زر الرجوع في الهاتف.');
             }
         }
 
         function promptExitApp() {
             askConfirm("هل تريد الخروج من التطبيق؟", () => {
-                saveCurrentPosition('main', null);
-                // Support the native bridges commonly used by Android WebView wrappers.
-                try {
-                    if (window.AndroidBridge && typeof window.AndroidBridge.exitApp === 'function') {
-                        window.AndroidBridge.exitApp(); return;
-                    }
-                    const appPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
-                    if (appPlugin && typeof appPlugin.exitApp === 'function') { appPlugin.exitApp(); return; }
-                    if (window.navigator && window.navigator.app && typeof window.navigator.app.exitApp === 'function') {
-                        window.navigator.app.exitApp(); return;
-                    }
-                    window.close();
-                    // Browsers block window.close() for ordinary tabs; explain rather than leaving a dead dialog.
-                    setTimeout(() => {
-                        if (!document.hidden) alert('تم تأكيد الخروج. أغلق التطبيق من زر الرجوع أو التطبيقات المفتوحة في الهاتف.');
-                    }, 120);
-                } catch (e) {
-                    alert('تم تأكيد الخروج. أغلق التطبيق من زر الرجوع أو التطبيقات المفتوحة في الهاتف.');
-                }
+                // لا نحفظ موضع الشاشة عند الخروج حتى لا يعطل الحفظ أمر الإغلاق.
+                runNativeExit();
             }, "خروج من التطبيق");
         }
 
-        window.history.pushState({ appGuard: true }, "");
+        // حارس لسجل المتصفح؛ إدارة الشاشة الفعلية تتم من navStack أعلاه.
+        window.history.replaceState({ appGuard: true, screen: 'main' }, "");
         window.addEventListener("popstate", () => {
-            window.history.pushState({ appGuard: true }, "");
+            window.history.pushState({ appGuard: true, screen: navStack[navStack.length - 1] || 'main' }, "");
             handleBackAction();
         });
 
@@ -1580,6 +1595,7 @@ const defaultData = [];
 
             currentClientId = id;
             exitSelectionMode();
+            if (navStack[navStack.length - 1] !== 'details') navStack.push('details');
             saveCurrentPosition('details', id);
 
             document.getElementById('header-client-name').textContent = client.name;
@@ -1591,7 +1607,9 @@ const defaultData = [];
             renderTransactions();
         }
 
-        function goBackToMain() {
+        function goBackToMain(fromBackStack = false) {
+            if (!fromBackStack && navStack.length > 1) navStack.pop();
+            navStack = ['main'];
             currentClientId = null;
             exitSelectionMode();
             saveCurrentPosition('main', null);
