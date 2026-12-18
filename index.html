@@ -1396,23 +1396,17 @@ const defaultData = [];
             }
         }
 
+        // يستخدم زر القائمة وزر الرجوع نافذة التأكيد الموجودة داخل التطبيق نفسها.
         function promptExitApp() {
+            try { saveCurrentPosition('main', null); } catch (e) {}
             askConfirm("هل تريد الخروج من التطبيق؟", () => {
-                // هذا الأمر لا يُستدعى إلا بعد ضغط «موافق».
-                try { saveCurrentPosition('main', null); } catch (e) {}
                 if (window.AndroidBridge && typeof window.AndroidBridge.exitApp === 'function') {
                     window.AndroidBridge.exitApp();
                 } else {
-                    alert('تعذر إغلاق التطبيق: لم يتصل جسر Android بهذه النسخة.');
+                    alert('إغلاق التطبيق متاح عند تشغيل نسخة Android.');
                 }
             }, "خروج من التطبيق");
         }
-
-        window.history.pushState({ appGuard: true }, "");
-        window.addEventListener("popstate", () => {
-            window.history.pushState({ appGuard: true }, "");
-            handleBackAction();
-        });
 
         /* Global Totals & Filtering */
         function updateGlobalTotals() {
