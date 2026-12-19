@@ -1151,14 +1151,14 @@
             </div>
             <div class="modal-body">
                 <div class="backup-btn-row">
-                    <button class="btn-brown" onclick="exportBackupFile()">⬇️ تصدير ملف</button>
-                    <button class="btn-green" onclick="copyBackupText()">📋 نسخ الكود</button>
+                    <button class="btn-brown" onclick="exportBackupFile()">⬇️ تنزيل نسخة احتياطية</button>
+                    <button class="btn-green" onclick="copyBackupText()">📋 نسخ نص النسخة</button>
                 </div>
                 <div class="backup-btn-row" style="margin-top:8px;">
-                    <button class="btn-green" onclick="exportBackupToDrive()">☁️ حفظ في Google Drive</button>
-                    <button class="btn-brown" onclick="restoreBackupFromDrive()">📂 استعادة من Google Drive</button>
+                    <button class="btn-green" onclick="exportBackupToDrive()">☁️ حفظ نسخة عبر خيارات المشاركة</button>
+                    <button class="btn-brown" onclick="restoreBackupFromDrive()">📂 اختيار نسخة من الجهاز أو Drive</button>
                 </div>
-                <p style="font-size:12px;color:#666;line-height:1.7;margin:8px 0;">سيُفتح مستعرض الملفات في الهاتف. اختر Google Drive ثم مكان الحفظ أو ملف النسخة الاحتياطية.</p>
+                <p style="font-size:12px;color:#666;line-height:1.7;margin:8px 0;">التنزيل يحفظ الملف في جهازك. ولحفظه في Google Drive اختر Drive من نافذة المشاركة أو مستعرض الملفات. للاستعادة اختر ملف JSON من الجهاز أو من Drive.</p>
                 <div class="form-group">
                     <label>استيراد من ملف أو لصق نص النسخة الاحتياطية:</label>
                     <input type="file" id="backup-file-input" accept=".json,.txt" onchange="loadBackupFile(event)" style="margin-bottom:8px; font-size:13px;">
@@ -1877,15 +1877,30 @@ const defaultData = [];
             document.getElementById('backup-json-area').value = JSON.stringify(createFullBackup(), null, 2);
             document.getElementById('backup-modal').classList.remove('view-hidden');
         }
-        function exportBackupFile() {
-            const blob = new Blob([JSON.stringify(createFullBackup(), null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            const today = new Date().toISOString().slice(0, 10);
-            a.href = url;
-            a.download = `backup-daftar-${today}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+        async function exportBackupFile() {
+            try {
+                const payload = JSON.stringify(createFullBackup(), null, 2);
+                const fileName = `backup-daftar-${new Date().toISOString().slice(0, 10)}.json`;
+                const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+                const file = new File([blob], fileName, { type: 'application/json' });
+                if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+                    await navigator.share({ title: 'نسخة دفتر الحسابات الاحتياطية', files: [file] });
+                    return;
+                }
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 30000);
+            } catch (error) {
+                if (error && error.name === 'AbortError') return;
+                console.error('Backup export failed:', error);
+                alert('تعذر إنشاء ملف النسخة الاحتياطية. حاول مرة أخرى أو استخدم «نسخ نص النسخة».');
+            }
         }
         function copyBackupText() {
             const text = JSON.stringify(createFullBackup());
@@ -1893,35 +1908,54 @@ const defaultData = [];
             alert('تم نسخ نص النسخة الاحتياطية');
         }
         function loadBackupFile(event) {
-            const file = event.target.files[0];
+            const file = event.target.files && event.target.files[0];
             if (!file) return;
+            const area = document.getElementById('backup-json-area');
+            area.value = '';
             const reader = new FileReader();
             reader.onload = e => {
-                document.getElementById('backup-json-area').value = e.target.result;
+                const content = String(e.target.result || '').replace(/^\\uFEFF/, '').trim();
+                if (!content) {
+                    alert('الملف الذي اخترته فارغ. اختر ملف النسخة الاحتياطية بصيغة JSON.');
+                    return;
+                }
+                area.value = content;
+                alert('تم تحميل ملف النسخة. اضغط الآن «استيراد واستعادة».');
             };
-            reader.readAsText(file);
+            reader.onerror = () => alert('تعذرت قراءة الملف. جرّب تنزيله على الجهاز ثم اختياره من مجلد التنزيلات.');
+            reader.readAsText(file, 'UTF-8');
         }
         function restoreBackup() {
-            const raw = document.getElementById('backup-json-area').value.trim();
-            if (!raw) return alert('يرجى إدخال أو اختيار ملف نسخة احتياطية');
+            const raw = document.getElementById('backup-json-area').value.replace(/^\\uFEFF/, '').trim();
+            if (!raw) return alert('يرجى اختيار ملف النسخة أولاً، وانتظار رسالة «تم تحميل ملف النسخة»، أو لصق نص النسخة.');
             try {
-                const parsed = JSON.parse(raw);
+                const clean = raw.replace(/^\`\`\`(?:json)?\\s*/i, '').replace(/\\s*\`\`\`$/, '').trim();
+                const parsed = JSON.parse(clean);
                 const restoredClients = Array.isArray(parsed) ? parsed : (parsed && parsed.format === 'alshami-ledger-backup' && Array.isArray(parsed.clients) ? parsed.clients : null);
-                if (!restoredClients) throw new Error('Invalid format');
+                if (!restoredClients) throw new Error('ملف JSON لا يحتوي قائمة العملاء المتوقعة');
+                if (restoredClients.some(c => !c || typeof c !== 'object' || !Array.isArray(c.transactions))) {
+                    throw new Error('بعض بيانات العملاء أو العمليات غير مكتملة');
+                }
                 askConfirm("سيتم استبدال البيانات الحالية بالنسخة الاحتياطية، هل أنت موافق؟", () => {
-                    clients = restoredClients;
-                    if (!Array.isArray(parsed) && parsed.terms && typeof parsed.terms === 'object') {
-                        ledgerTerms = { ...DEFAULT_TERMS, ...parsed.terms };
-                        localStorage.setItem(TERMS_KEY, JSON.stringify(ledgerTerms));
-                        applyTermsToStaticLabels();
+                    try {
+                        clients = restoredClients;
+                        if (!Array.isArray(parsed) && parsed.terms && typeof parsed.terms === 'object') {
+                            ledgerTerms = { ...DEFAULT_TERMS, ...parsed.terms };
+                            localStorage.setItem(TERMS_KEY, JSON.stringify(ledgerTerms));
+                            applyTermsToStaticLabels();
+                        }
+                        saveData();
+                        closeModals();
+                        goBackToMain();
+                        alert('تمت استعادة البيانات بنجاح.');
+                    } catch (restoreError) {
+                        console.error('Backup restore failed:', restoreError);
+                        alert('تعذر حفظ النسخة المستعادة. لم تكتمل الاستعادة.');
                     }
-                    saveData();
-                    closeModals();
-                    goBackToMain();
-                    alert('تمت استعادة البيانات بنجاح');
                 }, "تأكيد الاستعادة");
             } catch (e) {
-                alert('صيغة النسخة الاحتياطية غير صحيحة');
+                console.error('Invalid backup file:', e);
+                alert('تعذر قراءة النسخة الاحتياطية: ' + (e.message || 'تأكد أنك اخترت ملف JSON الصحيح.'));
             }
         }
         function openEmailBackupSettings() {
