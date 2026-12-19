@@ -1914,7 +1914,7 @@ const defaultData = [];
             area.value = '';
             const reader = new FileReader();
             reader.onload = e => {
-                const content = String(e.target.result || '').replace(/^\\uFEFF/, '').trim();
+                const content = String(e.target.result || '').replace(/^\uFEFF/, '').trim();
                 if (!content) {
                     alert('الملف الذي اخترته فارغ. اختر ملف النسخة الاحتياطية بصيغة JSON.');
                     return;
@@ -1926,10 +1926,10 @@ const defaultData = [];
             reader.readAsText(file, 'UTF-8');
         }
         function restoreBackup() {
-            const raw = document.getElementById('backup-json-area').value.replace(/^\\uFEFF/, '').trim();
+            const raw = document.getElementById('backup-json-area').value.replace(/^\uFEFF/, '').trim();
             if (!raw) return alert('يرجى اختيار ملف النسخة أولاً، وانتظار رسالة «تم تحميل ملف النسخة»، أو لصق نص النسخة.');
             try {
-                const clean = raw.replace(/^\`\`\`(?:json)?\\s*/i, '').replace(/\\s*\`\`\`$/, '').trim();
+                const clean = raw.replace(/^\`\`\`(?:json)?\s*/i, '').replace(/\s*\`\`\`$/, '').trim();
                 const parsed = JSON.parse(clean);
                 const restoredClients = Array.isArray(parsed) ? parsed : (parsed && parsed.format === 'alshami-ledger-backup' && Array.isArray(parsed.clients) ? parsed.clients : null);
                 if (!restoredClients) throw new Error('ملف JSON لا يحتوي قائمة العملاء المتوقعة');
