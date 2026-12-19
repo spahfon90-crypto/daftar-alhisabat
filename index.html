@@ -1877,29 +1877,24 @@ const defaultData = [];
             document.getElementById('backup-json-area').value = JSON.stringify(createFullBackup(), null, 2);
             document.getElementById('backup-modal').classList.remove('view-hidden');
         }
-        async function exportBackupFile() {
+        function exportBackupFile() {
             try {
                 const payload = JSON.stringify(createFullBackup(), null, 2);
                 const fileName = `backup-daftar-${new Date().toISOString().slice(0, 10)}.json`;
                 const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
-                const file = new File([blob], fileName, { type: 'application/json' });
-                if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
-                    await navigator.share({ title: 'نسخة دفتر الحسابات الاحتياطية', files: [file] });
-                    return;
-                }
                 const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = fileName;
-                a.style.display = 'none';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 30000);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = fileName;
+                link.style.display = 'none';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
+                alert('تم تجهيز النسخة الاحتياطية. ابحث عنها في مجلد التنزيلات، ويمكنك نقلها إلى Google Drive من مدير الملفات.');
             } catch (error) {
-                if (error && error.name === 'AbortError') return;
                 console.error('Backup export failed:', error);
-                alert('تعذر إنشاء ملف النسخة الاحتياطية. حاول مرة أخرى أو استخدم «نسخ نص النسخة».');
+                alert('تعذر إنشاء ملف النسخة الاحتياطية. حاول مرة أخرى.');
             }
         }
         function copyBackupText() {
@@ -1908,7 +1903,8 @@ const defaultData = [];
             alert('تم نسخ نص النسخة الاحتياطية');
         }
         function loadBackupFile(event) {
-            const file = event.target.files && event.target.files[0];
+            const input = event.target;
+            const file = input.files && input.files[0];
             if (!file) return;
             const area = document.getElementById('backup-json-area');
             area.value = '';
@@ -1920,43 +1916,67 @@ const defaultData = [];
                     return;
                 }
                 area.value = content;
-                alert('تم تحميل ملف النسخة. اضغط الآن «استيراد واستعادة».');
+                alert('تم تحميل الملف (' + file.name + '). اضغط «استيراد واستعادة» لإكمال العملية.');
             };
-            reader.onerror = () => alert('تعذرت قراءة الملف. جرّب تنزيله على الجهاز ثم اختياره من مجلد التنزيلات.');
+            reader.onerror = () => alert('تعذرت قراءة الملف. تأكد أنه ملف JSON محفوظ على الجهاز أو في Google Drive.');
             reader.readAsText(file, 'UTF-8');
+            input.value = '';
         }
         function restoreBackup() {
-            const raw = document.getElementById('backup-json-area').value.replace(/^\uFEFF/, '').trim();
-            if (!raw) return alert('يرجى اختيار ملف النسخة أولاً، وانتظار رسالة «تم تحميل ملف النسخة»، أو لصق نص النسخة.');
+            const area = document.getElementById('backup-json-area');
+            const raw = String(area.value || '').replace(/^\uFEFF/, '').trim();
+            if (!raw) return alert('اختر ملف النسخة من الجهاز أو Google Drive أولاً، وانتظر رسالة تحميل الملف، ثم اضغط استيراد واستعادة.');
+            let parsed;
+            let restoredClients;
             try {
-                const clean = raw.replace(/^\`\`\`(?:json)?\s*/i, '').replace(/\s*\`\`\`$/, '').trim();
-                const parsed = JSON.parse(clean);
-                const restoredClients = Array.isArray(parsed) ? parsed : (parsed && parsed.format === 'alshami-ledger-backup' && Array.isArray(parsed.clients) ? parsed.clients : null);
-                if (!restoredClients) throw new Error('ملف JSON لا يحتوي قائمة العملاء المتوقعة');
-                if (restoredClients.some(c => !c || typeof c !== 'object' || !Array.isArray(c.transactions))) {
-                    throw new Error('بعض بيانات العملاء أو العمليات غير مكتملة');
-                }
-                askConfirm("سيتم استبدال البيانات الحالية بالنسخة الاحتياطية، هل أنت موافق؟", () => {
+                const clean = raw.replace(/^`{3}(?:json)?\s*/i, '').replace(/\s*`{3}$/, '').trim();
+                parsed = JSON.parse(clean);
+                restoredClients = Array.isArray(parsed) ? parsed :
+                    (parsed && Array.isArray(parsed.clients) ? parsed.clients : null);
+                if (!restoredClients) throw new Error('لم أجد قائمة العملاء داخل الملف.');
+                restoredClients = restoredClients.map((client, index) => {
+                    if (!client || typeof client !== 'object' || Array.isArray(client)) {
+                        throw new Error('بيانات العميل رقم ' + (index + 1) + ' غير سليمة.');
+                    }
+                    const copy = { ...client };
+                    if (copy.transactions == null) copy.transactions = [];
+                    if (!Array.isArray(copy.transactions)) {
+                        throw new Error('سجل العمليات للعميل ' + (copy.name || (index + 1)) + ' غير سليم.');
+                    }
+                    return copy;
+                });
+            } catch (error) {
+                console.error('Backup validation failed:', error);
+                return alert('لم تتم الاستعادة: ' + (error.message || 'ملف النسخة غير صالح.') + ' اختر ملف النسخة الاحتياطية الأصلي بصيغة JSON.');
+            }
+            askConfirm('سيتم استبدال البيانات الحالية بالنسخة الاحتياطية التي تحتوي على ' + restoredClients.length + ' عميل. هل تريد المتابعة؟', () => {
+                try {
+                    const previousClients = clients;
+                    const previousTerms = ledgerTerms;
+                    clients = restoredClients;
+                    if (!Array.isArray(parsed) && parsed.terms && typeof parsed.terms === 'object') {
+                        ledgerTerms = { ...DEFAULT_TERMS, ...parsed.terms };
+                    }
                     try {
-                        clients = restoredClients;
+                        saveData();
                         if (!Array.isArray(parsed) && parsed.terms && typeof parsed.terms === 'object') {
-                            ledgerTerms = { ...DEFAULT_TERMS, ...parsed.terms };
                             localStorage.setItem(TERMS_KEY, JSON.stringify(ledgerTerms));
                             applyTermsToStaticLabels();
                         }
+                    } catch (saveError) {
+                        clients = previousClients;
+                        ledgerTerms = previousTerms;
                         saveData();
-                        closeModals();
-                        goBackToMain();
-                        alert('تمت استعادة البيانات بنجاح.');
-                    } catch (restoreError) {
-                        console.error('Backup restore failed:', restoreError);
-                        alert('تعذر حفظ النسخة المستعادة. لم تكتمل الاستعادة.');
+                        throw saveError;
                     }
-                }, "تأكيد الاستعادة");
-            } catch (e) {
-                console.error('Invalid backup file:', e);
-                alert('تعذر قراءة النسخة الاحتياطية: ' + (e.message || 'تأكد أنك اخترت ملف JSON الصحيح.'));
-            }
+                    closeModals();
+                    goBackToMain();
+                    alert('تمت استعادة النسخة الاحتياطية بنجاح. عدد العملاء: ' + clients.length);
+                } catch (error) {
+                    console.error('Backup restore failed:', error);
+                    alert('تعذر حفظ النسخة المستعادة. بقيت البيانات السابقة كما هي قدر الإمكان. تأكد من توفر مساحة تخزين كافية.');
+                }
+            }, 'تأكيد الاستعادة');
         }
         function openEmailBackupSettings() {
             const saved = localStorage.getItem('brown_ledger_backup_email') || '';
